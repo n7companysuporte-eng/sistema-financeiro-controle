@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Finance App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{
+  --green:#2ecc71;
+  --green-dark:#1e7f43;
+  --yellow:#f1c40f;
+  --bg:#f4f6f5;
+  --card:#ffffff;
+}
+
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  font-family:Inter,Arial,sans-serif;
+  background:var(--bg);
+  color:#222;
+}
+
+header{
+  background:linear-gradient(135deg,var(--green-dark),var(--green));
+  color:white;
+  padding:22px;
+  text-align:center;
+  font-size:22px;
+  font-weight:700;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+
+.app{
+  max-width:420px;
+  margin:auto;
+  padding:15px;
+}
+
+/* TABS */
+.tabs{
+  display:flex;
+  background:#fff;
+  border-radius:14px;
+  overflow:hidden;
+  box-shadow:0 8px 20px rgba(0,0,0,.08);
+  margin-bottom:20px;
+}
+
+.tabs button{
+  flex:1;
+  padding:14px;
+  border:none;
+  background:none;
+  font-weight:600;
+  cursor:pointer;
+  transition:.3s;
+}
+
+.tabs button.active{
+  background:var(--green);
+  color:white;
+}
+
+/* CARDS */
+.card{
+  background:var(--card);
+  border-radius:18px;
+  padding:18px;
+  margin-bottom:15px;
+  box-shadow:0 10px 25px rgba(0,0,0,.08);
+  animation:up .4s ease;
+}
+
+@keyframes up{
+  from{transform:translateY(20px);opacity:0}
+  to{transform:none;opacity:1}
+}
+
+h2{
+  margin-top:0;
+  color:var(--green-dark);
+}
+
+/* INPUTS */
+input,select{
+  width:100%;
+  padding:12px;
+  border-radius:12px;
+  border:1px solid #ddd;
+  margin-bottom:10px;
+  font-size:14px;
+}
+
+/* BOTÕES */
+.btn{
+  background:var(--green);
+  border:none;
+  padding:14px;
+  width:100%;
+  border-radius:14px;
+  font-weight:700;
+  cursor:pointer;
+  transition:.2s;
+  position:relative;
+  overflow:hidden;
+}
+
+.btn:active{
+  transform:scale(.96);
+}
+
+/* DASH */
+.row{
+  display:flex;
+  gap:10px;
+}
+
+.stat{
+  flex:1;
+  padding:16px;
+  border-radius:16px;
+  font-weight:700;
+  color:#000;
+}
+
+.stat.green{background:var(--green)}
+.stat.yellow{background:var(--yellow)}
+
+.semaforo{
+  margin-top:12px;
+  padding:16px;
+  border-radius:16px;
+  text-align:center;
+  font-weight:700;
+  animation:pulse 1.5s infinite;
+}
+
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(46,204,113,.6)}
+  70%{box-shadow:0 0 0 12px rgba(46,204,113,0)}
+}
+
+.alert{
+  margin-top:10px;
+  padding:12px;
+  border-radius:14px;
+  font-weight:600;
+  text-align:center;
+}
+
+.ok{background:#d4efdf}
+.warn{background:#fcf3cf}
+.danger{background:#f5b7b1}
+
+/* LISTA */
+.list li{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:8px;
+}
+
+.remove{
+  background:#e74c3c;
+  border:none;
+  color:white;
+  border-radius:50%;
+  width:26px;
+  height:26px;
+  cursor:pointer;
+}
+
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<header>Finance App</header>
+
+<div class="app">
+
+<div class="tabs">
+<button class="active" onclick="tab('dash',this)">Dashboard</button>
+<button onclick="tab('rel',this)">Relatórios</button>
+</div>
+
+<!-- DASH -->
+<div id="dash">
+
+<div class="card">
+<h2>Adicionar Renda</h2>
+<input type="number" id="rValor" placeholder="Valor">
+<input type="date" id="rData">
+<select id="rCat">
+<option>Salário</option><option>Extra</option><option>Investimentos</option>
+</select>
+<button class="btn" onclick="addR()">Adicionar</button>
+<ul id="rList" class="list"></ul>
+</div>
+
+<div class="card">
+<h2>Adicionar Gasto</h2>
+<input type="number" id="gValor" placeholder="Valor">
+<input type="date" id="gData">
+<select id="gCat">
+<option>Moradia</option><option>Alimentação</option>
+<option>Transporte</option><option>Lazer</option>
+<option>Compras por impulso</option>
+</select>
+<button class="btn" onclick="addG()">Adicionar</button>
+<ul id="gList" class="list"></ul>
+</div>
+
+<div class="card">
+<div class="row">
+<div class="stat green">Receita<br>R$ <span id="tR">0</span></div>
+<div class="stat yellow">Gastos<br>R$ <span id="tG">0</span></div>
+</div>
+
+<div id="sem" class="semaforo"></div>
+<div id="alt" class="alert"></div>
+
+<canvas id="chart"></canvas>
+</div>
+
+</div>
+
+<!-- REL -->
+<div id="rel" class="hidden">
+<div class="card">
+<h2>Gastos por Categoria</h2>
+<ul id="relCat"></ul>
+</div>
+</div>
+
+</div>
+
+<script>
+let R=JSON.parse(localStorage.getItem("R"))||[];
+let G=JSON.parse(localStorage.getItem("G"))||[];
+let ch;
+
+function tab(id,el){
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+el.classList.add("active");
+dash.classList.toggle("hidden",id!=="dash");
+rel.classList.toggle("hidden",id!=="rel");
+}
+
+function addR(){
+R.push({v:+rValor.value,c:rCat.value});
+localStorage.setItem("R",JSON.stringify(R));
+rValor.value="";
+up();
+}
+
+function addG(){
+G.push({v:+gValor.value,c:gCat.value});
+localStorage.setItem("G",JSON.stringify(G));
+gValor.value="";
+up();
+}
+
+function rem(arr,i){
+arr.splice(i,1);
+localStorage.setItem("R",JSON.stringify(R));
+localStorage.setItem("G",JSON.stringify(G));
+up();
+}
+
+function up(){
+rList.innerHTML=R.map((x,i)=>`<li>R$${x.v}<button class="remove" onclick="rem(R,${i})">×</button></li>`).join("");
+gList.innerHTML=G.map((x,i)=>`<li>R$${x.v} ${x.c}<button class="remove" onclick="rem(G,${i})">×</button></li>`).join("");
+
+let tr=R.reduce((a,b)=>a+b.v,0);
+let tg=G.reduce((a,b)=>a+b.v,0);
+tR.innerText=tr.toFixed(2);
+tG.innerText=tg.toFixed(2);
+
+let p=tr?(tg/tr)*100:0;
+if(p<=70){sem.style.background="var(--green)";sem.innerText="🟢 Saudável";alt.className="alert ok";alt.innerText="Tudo sob controle";}
+else if(p<=90){sem.style.background="var(--yellow)";sem.innerText="🟡 Atenção";alt.className="alert warn";alt.innerText="Cuidado";}
+else{sem.style.background="#e74c3c";sem.innerText="🔴 Alerta";alt.className="alert danger";alt.innerText="Estourou";}
+
+let cat={};
+G.forEach(x=>cat[x.c]=(cat[x.c]||0)+x.v);
+relCat.innerHTML=Object.entries(cat).map(([c,v])=>`<li>${c}: R$ ${v.toFixed(2)}</li>`).join("");
+
+if(ch)ch.destroy();
+ch=new Chart(chart,{type:"doughnut",data:{labels:["Receita","Gastos"],datasets:[{data:[tr,tg],backgroundColor:["#2ecc71","#f1c40f"]}]}});}
+
+up();
+</script>
+
+</body>
+</html>
